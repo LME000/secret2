@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>選択</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Montserrat:wght@300;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1: #06060a;
+      --accent: #6ee7ff;
+      --accent2: #a06cff;
+      --glass: rgba(255,255,255,0.04);
+      --danger: #ff6b6b;
+    }
+    *{box-sizing: border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Montserrat", system-ui, -apple-system, "Share Tech Mono", "Noto Sans JP", sans-serif;
+      color: #e6f3ff;
+      background: radial-gradient(1200px 700px at 10% 20%, rgba(96,72,200,0.08), transparent),
+                  radial-gradient(900px 500px at 90% 80%, rgba(54,200,255,0.06), transparent),
+                  var(--bg1);
+      overflow:hidden;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:30px;
+    }
+
+    .noise{
+      position:fixed; inset:0; pointer-events:none; mix-blend-mode:overlay; opacity:0.06; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><filter id="noise"><feTurbulence baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="160" height="160" filter="url(%23noise)"/></svg>');
+    }
+
+    .card{
+      width:100%; max-width:720px; border-radius:20px; padding:36px; position:relative; backdrop-filter: blur(6px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+      border:1px solid rgba(255,255,255,0.03);
+      display:flex; gap:24px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    }
+
+    .title-wrap{flex:1 1 320px; min-width:240px}
+    .title{
+      font-family: 'Share Tech Mono', monospace; font-weight:700; letter-spacing:2px;
+      font-size: clamp(22px, 4.6vw, 36px);
+      margin:0 0 10px 0;
+      text-transform:none;
+      line-height:1.05;
+      position:relative;
+    }
+    .title .glitch{
+      display:inline-block; position:relative;
+    }
+    .glitch::before, .glitch::after{
+      content:attr(data-text);
+      position:absolute; left:0; top:0; width:100%;
+      clip-path: inset(0 0 0 0);
+      opacity:0.85; 
+    }
+    .glitch::before{transform:translate(2px,-2px); color:var(--accent); mix-blend-mode:screen; opacity:0.8}
+    .glitch::after{transform:translate(-2px,2px); color:var(--accent2); mix-blend-mode:screen; opacity:0.6}
+
+    .subtitle{ margin:0; font-size:clamp(12px,1.8vw,14px); color: #bcdaf6; opacity:0.9 }
+
+    .controls{ display:flex; gap:16px; flex: 0 0 auto; align-items:center }
+    .btn{
+      --pad:14px 28px;
+      padding:var(--pad);
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.06);
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));
+      font-weight:700; cursor:pointer; user-select:none;
+      letter-spacing:1px; font-size:16px;
+      transition: transform .12s ease, box-shadow .12s ease;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+      color: #dff8ff;
+      display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      min-width:120px;
+    }
+    .btn:active{ transform:translateY(2px) }
+    .btn:focus{ outline:3px solid rgba(110,231,255,0.12) }
+
+    .btn-yes{
+      border-color: rgba(110,231,255,0.18);
+      box-shadow: 0 8px 30px rgba(110,231,255,0.06);
+    }
+    .btn-no{
+      border-color: rgba(255,107,107,0.16);
+      box-shadow: 0 8px 30px rgba(160,108,255,0.03);
+    }
+
+    @media (max-width:640px){
+      .card{padding:20px; border-radius:14px}
+      .controls{width:100%; justify-content:space-between}
+      .btn{flex:1}
+      .controls .btn + .btn{margin-left:12px}
+    }
+
+    .overlay{
+      position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;
+    }
+    .flash{
+      position:absolute; width:100%; height:100%; background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.03)); opacity:0; transition: opacity .25s ease; pointer-events:none;
+    }
+    .blood{
+      position:absolute; inset:0; background:radial-gradient(circle at 20% 20%, rgba(160,20,60,0.12), transparent 10%), radial-gradient(circle at 80% 80%, rgba(120,10,30,0.12), transparent 10%);
+      mix-blend-mode:screen; opacity:0; transition: opacity .9s ease;
+    }
+
+    .result{
+      position:fixed; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
+      min-width:260px; max-width:90%; padding:18px 20px; border-radius:12px; z-index:40;
+      background:linear-gradient(180deg, rgba(0,0,0,0.7), rgba(0,0,0,0.6)); color:#fff; text-align:center; opacity:0; pointer-events:none; transition: all .3s cubic-bezier(.2,.9,.3,1);
+      border:1px solid rgba(255,255,255,0.03);
+      box-shadow:0 30px 80px rgba(0,0,0,0.7);
+    }
+    .result.show{opacity:1; pointer-events:auto; transform:translate(-50%,-50%) scale(1)}
+    .result h3{margin:0 0 8px 0; font-family:'Share Tech Mono'; letter-spacing:1px}
+    .result p{margin:0 0 14px 0; color:#cfecff}
+
+    @keyframes pulse {
+      0%{transform:translateY(0)} 50%{transform:translateY(-6px)} 100%{transform:translateY(0)}
+    }
+
+    .ghost{position:absolute; right:18px; top:-30px; opacity:0.07; font-size:120px; transform:rotate(-6deg); pointer-events:none;}
+  </style>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <main class="card" role="main" aria-labelledby="q-title">
+    <div class="title-wrap">
+      <h1 id="q-title" class="title"><span class="glitch" data-text="続きを書く？">続きを書く？</span></h1>
+      <p class="subtitle"></p>
+    </div>
+
+    <div class="controls" role="group" aria-label="選択ボタン">
+      <button class="btn btn-yes" id="btn-yes" aria-label="はい">はい</button>
+      <button class="btn btn-no" id="btn-no" aria-label="いいえ">いいえ</button>
+    </div>
+
+    <div class="ghost" aria-hidden="true"></div>
+  </main>
+
+  <div class="overlay" aria-hidden="true">
+    <div class="flash" id="flash"></div>
+    <div class="blood" id="blood"></div>
+  </div>
+
+  <div class="result" id="result" role="dialog" aria-live="polite">
+    <h3 id="res-title">反応</h3>
+    <p id="res-text"></p>
+    <div style="display:flex; gap:10px; justify-content:center">
+      <button class="btn" id="res-close">閉じる</button>
+      <a id="res-link" class="btn" href="#" style="text-decoration:none;">進む</a>
+    </div>
+  </div>
+
+  <script>
+    const yes = document.getElementById('btn-yes');
+    const no = document.getElementById('btn-no');
+    const flash = document.getElementById('flash');
+    const blood = document.getElementById('blood');
+    const result = document.getElementById('result');
+    const resTitle = document.getElementById('res-title');
+    const resText = document.getElementById('res-text');
+    const resClose = document.getElementById('res-close');
+    const resLink = document.getElementById('res-link');
+
+    function triggerEffect(color='yes'){
+      flash.style.opacity = '0.18';
+      blood.style.opacity = color === 'yes' ? '0.12' : '0.08';
+      setTimeout(()=>{ flash.style.opacity='0'; }, 200);
+      setTimeout(()=>{ blood.style.opacity='0'; }, 900);
+    }
+
+    function showResult(title, text, linkHref='#'){
+      resTitle.textContent = title;
+      resText.textContent = text;
+      resLink.href = linkHref;
+      result.classList.add('show');
+      setTimeout(()=>resClose.focus(), 300);
+    }
+
+    yes.addEventListener('click', ()=>{
+      triggerEffect('yes');
+      showResult('あなたは「はい」を選んだ。', 'ページは続きに進みます。何かがこちらを見ている……', 'https://youtu.be/UGzIT9phkuk');
+    });
+
+    no.addEventListener('click', ()=>{
+      triggerEffect('no');
+      showResult('あなたは「いいえ」を選んだ。', '扉は閉じた。静寂が深まる。物語は別の形で続くかもしれない。', 'https://youtu.be/HxTVx55PsJw');
+    });
+
+    resClose.addEventListener('click', ()=>{
+      result.classList.remove('show');
+    });
+
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'ArrowLeft' || e.key.toLowerCase()==='y'){
+        yes.click();
+      } else if(e.key === 'ArrowRight' || e.key.toLowerCase()==='n'){
+        no.click();
+      } else if(e.key === 'Enter'){
+        document.activeElement?.click?.();
+      } else if(e.key === 'Escape'){
+        result.classList.remove('show');
+      }
+    });
+
+    yes.tabIndex = 0; no.tabIndex = 0; resClose.tabIndex = 0; resLink.tabIndex = 0;
+
+    document.addEventListener('mousemove', (e)=>{
+      const x = (e.clientX / window.innerWidth) * 100;
+      const y = (e.clientY / window.innerHeight) * 100;
+      document.body.style.backgroundPosition = `${x}% ${y}%, ${100-x}% ${100-y}%, center`;
+    }, {passive:true});
+
+    resLink.addEventListener('click', (e)=>{
+      
+    });
+  </script>
+</body>
+</html>
